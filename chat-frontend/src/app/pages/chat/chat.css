@@ -39,3 +39,34 @@
 .ticks { margin-left: 4px; color: #999; letter-spacing: -3px; }
 .ticks.read { color: #2563eb; }
 .preview .ticks { margin: 0 6px 0 0; }
+
+/* Full-height on phones, including the moving address bar */
+.layout { height: 100vh; height: 100dvh; }
+
+/* Back button: hidden on computers */
+.back {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 24px;
+  margin-right: 8px;
+  cursor: pointer;
+  color: #2563eb;
+}
+.conversation header { display: flex; align-items: center; }
+.conversation header .title { display: flex; flex-direction: column; }
+
+/* Phones and small tablets */
+@media (max-width: 700px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: 100%; border-right: none; }
+  .conversation { width: 100%; display: none; }
+  .layout.chat-open .sidebar { display: none; }
+  .layout.chat-open .conversation { display: flex; }
+  .back { display: inline-block; }
+  .bubble { max-width: 80%; }
+  .sidebar li { padding: 14px 16px; }
+  /* 16px stops iPhone Safari from zooming in when you tap the text box */
+  .composer input { font-size: 16px; min-width: 0; }
+  .composer button { padding: 0 16px; }
+}

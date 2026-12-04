@@ -1,15 +1,15 @@
-<div class="layout">
+<div class="layout" [class.chat-open]="!!selected()">
   <!-- Left: list of users -->
   <aside class="sidebar">
-    <header>
-      <div>
-        <strong>{{ me }}</strong>
-        <span class="status" [class.online]="chat.connected()">
-          {{ chat.connected() ? 'online' : 'connecting…' }}
-        </span>
-      </div>
-      <button (click)="logout()">Log out</button>
-    </header>
+      <header>
+        <button class="back" (click)="selected.set(null)" aria-label="Back">←</button>
+        <div class="title">
+          <strong>{{ other }}</strong>
+          <span class="status" [class.online]="selectedOnline()" [class.typing]="selectedTyping()">
+            {{ selectedTyping() ? 'typing…' : selectedOnline() ? 'online' : 'offline' }}
+          </span>
+        </div>
+      </header>
 
     <ul>
       @for (user of sortedUsers(); track user.id) {
