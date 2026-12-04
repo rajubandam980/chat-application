@@ -1,3 +1,5 @@
-// Where the Spring Boot backend runs
-export const API_URL = 'http://localhost:8080/api';
-export const WS_URL = 'ws://localhost:8080/ws';
+import { environment } from '../../environments/environment';
+
+// ng serve -> localhost backend, ng build -> the Render backend
+export const API_URL = environment.apiUrl;
+export const WS_URL = environment.wsUrl;
