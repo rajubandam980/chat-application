@@ -1,0 +1,42 @@
+<div class="page">
+  <header class="top">
+    <a routerLink="/chat" class="back" aria-label="Back to chats">←</a>
+    <h1>Profile</h1>
+  </header>
+
+  @if (profile(); as p) {
+    <section class="card">
+      <div class="photo">
+        <app-avatar [name]="displayName || p.username" [src]="p.avatarUrl" [size]="112" />
+        <label class="change" [class.disabled]="uploading()">
+          {{ uploading() ? 'Uploading…' : 'Change photo' }}
+          <input type="file" accept="image/*" (change)="onFile($event)" [disabled]="uploading()" hidden />
+        </label>
+      </div>
+
+      <p class="handle">@{{ p.username }}</p>
+
+      <form (ngSubmit)="save()">
+        <label>
+          Name
+          <input name="displayName" [(ngModel)]="displayName" maxlength="50" placeholder="Your name" />
+        </label>
+
+        <label>
+          Status
+          <input name="statusText" [(ngModel)]="statusText" maxlength="140" placeholder="Hey there! I am using chat" />
+          <small class="count">{{ statusText.length }}/140</small>
+        </label>
+
+        @if (message()) { <p class="ok">{{ message() }}</p> }
+        @if (error()) { <p class="error">{{ error() }}</p> }
+
+        <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </form>
+    </section>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else {
+    <p class="muted">Loading…</p>
+  }
+</div>

@@ -1,28 +1,64 @@
 <div class="page">
   <form class="card" (ngSubmit)="submit()">
-    <h1>{{ isRegister() ? 'Create account' : 'Log in' }}</h1>
+    <h1>
+      @if (step() === 'login') { Log in }
+      @else if (step() === 'register') { Create account }
+      @else { Check your email }
+    </h1>
 
-    <label>
-      Username
-      <input name="username" [(ngModel)]="username" required autocomplete="username" />
-    </label>
+    @if (step() !== 'verify') {
+      <label>
+        Username
+        <input name="username" [(ngModel)]="username" required autocomplete="username" />
+      </label>
+    }
 
-    <label>
-      Password
-      <input name="password" type="password" [(ngModel)]="password" required
-             autocomplete="current-password" />
-    </label>
+    @if (step() === 'register') {
+      <label>
+        Email
+        <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" />
+      </label>
+    }
 
+    @if (step() !== 'verify') {
+      <label>
+        Password
+        <input name="password" type="password" [(ngModel)]="password" required
+               [attr.autocomplete]="step() === 'register' ? 'new-password' : 'current-password'" />
+      </label>
+    }
+
+    @if (step() === 'verify') {
+      <label>
+        6-digit code
+        <input name="code" [(ngModel)]="code" required inputmode="numeric" maxlength="6"
+               autocomplete="one-time-code" />
+      </label>
+    }
+
+    @if (info()) {
+      <p class="info">{{ info() }}</p>
+    }
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
 
-    <button type="submit" [disabled]="loading() || !username || !password">
-      {{ isRegister() ? 'Sign up' : 'Log in' }}
+    <button type="submit" [disabled]="loading()">
+      @if (step() === 'login') { Log in }
+      @else if (step() === 'register') { Send code }
+      @else { Verify }
     </button>
 
-    <button type="button" class="link" (click)="toggleMode()">
-      {{ isRegister() ? 'Already have an account? Log in' : 'New here? Create an account' }}
-    </button>
+    @if (step() === 'verify') {
+      <button type="button" class="link" [disabled]="cooldown() > 0" (click)="resend()">
+        {{ cooldown() > 0 ? 'Resend code in ' + cooldown() + 's' : 'Resend code' }}
+      </button>
+    }
+
+    @if (step() === 'login') {
+      <button type="button" class="link" (click)="switchTo('register')">New here? Create an account</button>
+    } @else if (step() === 'register') {
+      <button type="button" class="link" (click)="switchTo('login')">Already have an account? Log in</button>
+    }
   </form>
 </div>
