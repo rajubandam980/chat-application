@@ -1,90 +1,134 @@
 <div class="layout" [class.chat-open]="!!selected()">
-  <!-- Left: list of users -->
+  <!-- Left: chat list -->
   <aside class="sidebar">
-    <header>
-      <div>
-        <strong>{{ me }}</strong>
-        <span class="status" [class.online]="chat.connected()">
-          {{ chat.connected() ? 'online' : 'connecting…' }}
-        </span>
+    <header class="sidebar-top">
+      <div class="me">
+        <app-avatar [name]="me" [size]="36" />
+        <div>
+          <strong>{{ me }}</strong>
+          <span class="conn" [class.on]="chat.connected()">
+            {{ chat.connected() ? 'Connected' : 'Connecting…' }}
+          </span>
+        </div>
       </div>
-      <button (click)="logout()">Log out</button>
+      <button class="ghost" (click)="logout()">Log out</button>
     </header>
 
-    <ul>
-      @for (user of sortedUsers(); track user.id) {
+    <div class="search">
+      <input type="search" placeholder="Search" [value]="query()" (input)="onSearch($event)" />
+    </div>
+
+    <ul class="chats">
+      @for (user of visibleUsers(); track user.id) {
         <li [class.active]="user.username === selected()" (click)="selectUser(user.username)">
-          <span class="avatar">
-            {{ user.username[0].toUpperCase() }}
+          <div class="avatar-wrap">
+            <app-avatar [name]="nameOf(user)" [src]="user.avatarUrl" [size]="50" />
             @if (user.online) {
-              <span class="dot" title="Online"></span>
+              <span class="online-dot" title="Online"></span>
             }
-          </span>
-          <span class="info">
-            <span class="name">{{ user.username }}</span>
-            @if (typing()[user.username]) {
-              <span class="preview typing">typing…</span>
-            } @else if (user.lastMessage; as last) {
-              <span class="preview" [class.unread]="unread()[user.username]">
-                @if (last.sender === me) {
-                  <span class="ticks" [class.read]="last.readAt">{{ last.readAt ? '✓✓' : '✓' }}</span>
-                }
-                {{ last.content }}
-              </span>
-            }
-          </span>
-          @if (user.lastMessage; as last) {
-            <time class="when">{{ last.sentAt | date: 'shortTime' }}</time>
-          }
-          @if (unread()[user.username]) {
-            <span class="badge">{{ unread()[user.username] }}</span>
-          }
+          </div>
+
+          <div class="info">
+            <div class="row1">
+              <span class="name">{{ nameOf(user) }}</span>
+              @if (user.lastMessage; as last) {
+                <time class="when" [class.unread]="unread()[user.username]">
+                  {{ last.sentAt | date: 'shortTime' }}
+                </time>
+              }
+            </div>
+            <div class="row2">
+              @if (typing()[user.username]) {
+                <span class="preview typing">typing…</span>
+              } @else if (user.lastMessage; as last) {
+                <span class="preview">
+                  @if (last.sender === me) {
+                    <span class="ticks" [class.read]="last.readAt">{{ last.readAt ? '✓✓' : '✓' }}</span>
+                  }
+                  {{ last.content }}
+                </span>
+              } @else {
+                <span class="preview muted">No messages yet</span>
+              }
+              @if (unread()[user.username]) {
+                <span class="badge">{{ unread()[user.username] }}</span>
+              }
+            </div>
+          </div>
         </li>
       } @empty {
-        <li class="empty">No other users yet. Register a second account to test.</li>
+        <li class="empty">
+          @if (query()) { No chats match your search } @else { No other users yet. Register a second account to test. }
+        </li>
       }
     </ul>
+        <app-bottom-nav active="chats" [unread]="totalUnread()" />
   </aside>
 
   <!-- Right: the conversation -->
   <main class="conversation">
-    @if (selected(); as other) {
-      <header>
-        <button class="back" (click)="selected.set(null)" aria-label="Back">←</button>
-        <div class="title">
-          <strong>{{ other }}</strong>
-          <span class="status" [class.online]="selectedOnline()" [class.typing]="selectedTyping()">
-            {{ selectedTyping() ? 'typing…' : selectedOnline() ? 'online' : 'offline' }}
-          </span>
-        </div>
+    @if (selected()) {
+      <header class="chat-top">
+        <button class="back" (click)="selected.set(null)" aria-label="Back">‹</button>
+
+        @if (selectedUser(); as su) {
+          <app-avatar [name]="nameOf(su)" [src]="su.avatarUrl" [size]="40" />
+          <div class="title">
+            <strong>{{ nameOf(su) }}</strong>
+            <span class="sub" [class.online]="selectedOnline()" [class.typing]="selectedTyping()">
+              {{ selectedTyping() ? 'typing…' : selectedOnline() ? 'online' : 'offline' }}
+            </span>
+          </div>
+        } @else {
+          <div class="title"><strong>{{ selected() }}</strong></div>
+        }
       </header>
 
       <div class="messages" #messageList>
-        @for (m of messages(); track m.id) {
-          <div class="bubble" [class.mine]="m.sender === me">
-            <p>{{ m.content }}</p>
-            <time>
-              {{ m.sentAt | date: 'shortTime' }}
-              @if (m.sender === me) {
-                <span class="ticks" [class.read]="m.readAt" [title]="m.readAt ? 'Seen' : 'Delivered'">
-                  {{ m.readAt ? '✓✓' : '✓' }}
-                </span>
-              }
-            </time>
+        @for (m of messages(); track m.id; let i = $index) {
+          @if (newDayBefore(i)) {
+            <div class="day"><span>{{ dayLabel(m.sentAt) }}</span></div>
+          }
+          <div class="row" [class.mine]="m.sender === me" [class.grouped]="continuesPrevious(i)">
+            <div class="bubble">
+              <span class="text">{{ m.content }}</span>
+              <span class="meta">
+                <time>{{ m.sentAt | date: 'shortTime' }}</time>
+                @if (m.sender === me) {
+                  <span class="ticks" [class.read]="m.readAt" [title]="m.readAt ? 'Seen' : 'Delivered'">
+                    {{ m.readAt ? '✓✓' : '✓' }}
+                  </span>
+                }
+              </span>
+            </div>
           </div>
         } @empty {
-          <p class="hint">No messages yet. Say hi!</p>
+          <div class="hint">No messages yet. Say hi 👋</div>
+        }
+
+        @if (selectedTyping()) {
+          <div class="row">
+            <div class="bubble typing-bubble"><span></span><span></span><span></span></div>
+          </div>
         }
       </div>
 
       <form class="composer" (ngSubmit)="send()">
         <input name="draft" [(ngModel)]="draft" (ngModelChange)="onDraftChange($event)"
-               placeholder="Type a message…"
-               autocomplete="off" maxlength="2000" />
-        <button type="submit" [disabled]="!draft.trim() || !chat.connected()">Send</button>
+               placeholder="Message" autocomplete="off" maxlength="2000" />
+        <button type="submit" class="send" [disabled]="!draft.trim() || !chat.connected()" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M3 11.5 21 3l-8.5 18-2.2-7.3L3 11.5z" fill="currentColor" />
+          </svg>
+        </button>
       </form>
     } @else {
-      <p class="hint center">Select a user to start chatting</p>
+      <div class="welcome">
+        <div class="welcome-card">
+          <h2>Chat</h2>
+          <p>Select a conversation to start messaging.</p>
+        </div>
+      </div>
     }
   </main>
 </div>

@@ -27,3 +27,6 @@ button[type="submit"]:disabled { opacity: .6; cursor: default; }
 .ok { margin: 0; color: #166534; font-size: 14px; }
 .error { margin: 0; color: #b91c1c; font-size: 14px; }
 .muted { color: #6b7280; text-align: center; }
+
+:host { display: flex; flex-direction: column; height: 100dvh; }
+.page { flex: 1; overflow-y: auto; }

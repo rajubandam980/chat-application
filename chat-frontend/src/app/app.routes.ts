@@ -7,6 +7,16 @@ export const routes: Routes = [
   { path: 'login', component: Login },
   { path: 'chat', component: Chat, canActivate: [authGuard] },
   {
+    path: 'status',
+    loadComponent: () => import('./pages/status/status').then((m) => m.StatusPage),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'calls',
+    loadComponent: () => import('./pages/calls/calls').then((m) => m.CallsPage),
+    canActivate: [authGuard],
+  },
+  {
     path: 'profile',
     loadComponent: () => import('./pages/profile/profile').then((m) => m.ProfilePage),
     canActivate: [authGuard],

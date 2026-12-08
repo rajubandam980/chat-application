@@ -51,6 +51,9 @@ public class UserController {
                     return new UserDto(
                             u.getId(),
                             u.getUsername(),
+                            u.getDisplayName(),
+                            u.getStatusText(),
+                            u.getAvatarUrl(),
                             presence.isOnline(u.getUsername()),
                             last == null ? null : ChatMessageDto.from(last),
                             unreadBySender.getOrDefault(u.getUsername(), 0L));

@@ -9,6 +9,9 @@ export interface User {
   online: boolean;
   lastMessage: ChatMessage | null;
   unreadCount: number;
+  displayName: string | null;
+  statusText: string | null;
+  avatarUrl: string | null;
 }
 
 export interface ChatMessage {

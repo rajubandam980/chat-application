@@ -1,0 +1,25 @@
+<div class="page">
+  <header class="top">
+    <h1>Status</h1>
+  </header>
+
+  @if (profile(); as p) {
+    <a class="my-status" routerLink="/profile">
+      <div class="avatar-ring">
+        <app-avatar [name]="p.displayName || p.username" [src]="p.avatarUrl" [size]="54" />
+      </div>
+      <div class="text">
+        <strong>My status</strong>
+        <span>{{ p.statusText || 'Tap to add a status' }}</span>
+      </div>
+    </a>
+  }
+
+  <p class="section">Recent updates</p>
+  <div class="empty">
+    <h2>No updates yet</h2>
+    <p>Status updates from your contacts will appear here.</p>
+  </div>
+</div>
+
+<app-bottom-nav active="status" />

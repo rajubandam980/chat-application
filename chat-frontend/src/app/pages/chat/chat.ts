@@ -6,10 +6,12 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { ChatService } from '../../core/chat.service';
 import { ChatMessage, PresenceEvent, ReadEvent, TypingEvent, User } from '../../core/model';
+import { Avatar } from '../../shared/avatar';
+import { BottomNav } from '../../shared/bottom-nav';
 
 @Component({
   selector: 'app-chat',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, Avatar, BottomNav],
   templateUrl: './chat.html',
   styleUrl: './chat.css',
 })
@@ -54,6 +56,53 @@ export class Chat implements OnInit, OnDestroy {
       return a.username.localeCompare(b.username);
     })
   );
+
+    query = signal('');
+
+  /** Name to show: display name if set, otherwise the username */
+  nameOf(u: User): string {
+    return u.displayName?.trim() || u.username;
+  }
+
+  selectedUser = computed(() => this.users().find((u) => u.username === this.selected()) ?? null);
+
+  visibleUsers = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    if (!q) return this.sortedUsers();
+    return this.sortedUsers().filter(
+      (u) => this.nameOf(u).toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
+    );
+  });
+
+  onSearch(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
+
+  /** True when message i is the first one of its day (show a date separator) */
+  newDayBefore(i: number): boolean {
+    if (i === 0) return true;
+    const list = this.messages();
+    return new Date(list[i].sentAt).toDateString() !== new Date(list[i - 1].sentAt).toDateString();
+  }
+
+  /** True when message i is from the same person as the one before it, on the same day */
+  continuesPrevious(i: number): boolean {
+    if (i === 0 || this.newDayBefore(i)) return false;
+    const list = this.messages();
+    return list[i].sender === list[i - 1].sender;
+  }
+
+  dayLabel(iso: string): string {
+    const d = new Date(iso);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return 'Today';
+    if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
+    totalUnread = computed(() => Object.values(this.unread()).reduce((sum, n) => sum + n, 0));
 
   constructor() {
     // Every time the WebSocket (re)connects, reload the list so online dots are current

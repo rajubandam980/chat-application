@@ -4,12 +4,13 @@ import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Profile, ProfileService } from '../../core/profile.service';
 import { Avatar } from '../../shared/avatar';
+import { BottomNav } from '../../shared/bottom-nav';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule, RouterLink, Avatar],
+  imports: [FormsModule, RouterLink, Avatar, BottomNav],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
