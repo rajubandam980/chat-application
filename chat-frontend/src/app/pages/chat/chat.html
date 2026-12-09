@@ -1,5 +1,5 @@
-<div class="layout" [class.chat-open]="!!selected()">
-  <!-- Left: chat list -->
+<div class="layout" [class.chat-open]="isOpen()">
+  <!-- Left: chats and groups -->
   <aside class="sidebar">
     <header class="sidebar-top">
       <div class="me">
@@ -11,7 +11,10 @@
           </span>
         </div>
       </div>
-      <button class="ghost" (click)="logout()">Log out</button>
+      <div class="actions">
+        <button class="ghost" (click)="newGroup()">New group</button>
+        <button class="ghost" (click)="logout()">Log out</button>
+      </div>
     </header>
 
     <div class="search">
@@ -19,59 +22,71 @@
     </div>
 
     <ul class="chats">
-      @for (user of visibleUsers(); track user.id) {
-        <li [class.active]="user.username === selected()" (click)="selectUser(user.username)">
+      @for (item of chatItems(); track item.key) {
+        <li [class.active]="isActive(item)" (click)="openItem(item)">
           <div class="avatar-wrap">
-            <app-avatar [name]="nameOf(user)" [src]="user.avatarUrl" [size]="50" />
-            @if (user.online) {
+            <app-avatar [name]="item.name" [src]="item.avatarUrl" [size]="50" />
+            @if (item.online) {
               <span class="online-dot" title="Online"></span>
             }
           </div>
 
           <div class="info">
             <div class="row1">
-              <span class="name">{{ nameOf(user) }}</span>
-              @if (user.lastMessage; as last) {
-                <time class="when" [class.unread]="unread()[user.username]">
-                  {{ last.sentAt | date: 'shortTime' }}
-                </time>
+              <span class="name">{{ item.name }}</span>
+              @if (item.last; as last) {
+                <time class="when" [class.unread]="item.unread > 0">{{ last.sentAt | date: 'shortTime' }}</time>
               }
             </div>
             <div class="row2">
-              @if (typing()[user.username]) {
+              @if (isTyping(item)) {
                 <span class="preview typing">typing…</span>
-              } @else if (user.lastMessage; as last) {
-                <span class="preview">
-                  @if (last.sender === me) {
-                    <span class="ticks" [class.read]="last.readAt">{{ last.readAt ? '✓✓' : '✓' }}</span>
-                  }
-                  {{ last.content }}
-                </span>
+              } @else if (item.last; as last) {
+                @if (last.systemMessage) {
+                  <span class="preview muted">{{ last.content }}</span>
+                } @else {
+                  <span class="preview">
+                    @if (item.kind === 'user' && last.sender === me) {
+                      <span class="ticks" [class.read]="last.readAt">{{ last.readAt ? '✓✓' : '✓' }}</span>
+                    }
+                    @if (item.kind === 'group' && last.sender !== me) {
+                      <span class="sender-prefix">{{ nameFor(last.sender) }}:</span>
+                    }
+                    {{ last.content }}
+                  </span>
+                }
               } @else {
                 <span class="preview muted">No messages yet</span>
               }
-              @if (unread()[user.username]) {
-                <span class="badge">{{ unread()[user.username] }}</span>
+              @if (item.unread > 0) {
+                <span class="badge">{{ item.unread }}</span>
               }
             </div>
           </div>
         </li>
       } @empty {
         <li class="empty">
-          @if (query()) { No chats match your search } @else { No other users yet. Register a second account to test. }
+          @if (query()) { No chats match your search } @else { No chats yet. Register a second account to test. }
         </li>
       }
     </ul>
-        <app-bottom-nav active="chats" [unread]="totalUnread()" />
+
+    <app-bottom-nav active="chats" [unread]="totalUnread()" />
   </aside>
 
   <!-- Right: the conversation -->
   <main class="conversation">
-    @if (selected()) {
+    @if (isOpen()) {
       <header class="chat-top">
-        <button class="back" (click)="selected.set(null)" aria-label="Back">‹</button>
+        <button class="back" (click)="goBack()" aria-label="Back">‹</button>
 
-        @if (selectedUser(); as su) {
+        @if (activeGroup(); as g) {
+          <app-avatar [name]="g.name" [src]="g.avatarUrl" [size]="40" />
+          <div class="title">
+            <strong>{{ g.name }}</strong>
+            <span class="sub">{{ g.memberCount }} members</span>
+          </div>
+        } @else if (selectedUser(); as su) {
           <app-avatar [name]="nameOf(su)" [src]="su.avatarUrl" [size]="40" />
           <div class="title">
             <strong>{{ nameOf(su) }}</strong>
@@ -79,8 +94,6 @@
               {{ selectedTyping() ? 'typing…' : selectedOnline() ? 'online' : 'offline' }}
             </span>
           </div>
-        } @else {
-          <div class="title"><strong>{{ selected() }}</strong></div>
         }
       </header>
 
@@ -89,19 +102,27 @@
           @if (newDayBefore(i)) {
             <div class="day"><span>{{ dayLabel(m.sentAt) }}</span></div>
           }
-          <div class="row" [class.mine]="m.sender === me" [class.grouped]="continuesPrevious(i)">
-            <div class="bubble">
-              <span class="text">{{ m.content }}</span>
-              <span class="meta">
-                <time>{{ m.sentAt | date: 'shortTime' }}</time>
-                @if (m.sender === me) {
-                  <span class="ticks" [class.read]="m.readAt" [title]="m.readAt ? 'Seen' : 'Delivered'">
-                    {{ m.readAt ? '✓✓' : '✓' }}
-                  </span>
+
+          @if (m.systemMessage) {
+            <div class="system"><span>{{ m.content }}</span></div>
+          } @else {
+            <div class="row" [class.mine]="m.sender === me" [class.grouped]="continuesPrevious(i)">
+              <div class="bubble">
+                @if (activeGroup() && m.sender !== me && !continuesPrevious(i)) {
+                  <div class="sender">{{ nameFor(m.sender) }}</div>
                 }
-              </span>
+                <span class="text">{{ m.content }}</span>
+                <span class="meta">
+                  <time>{{ m.sentAt | date: 'shortTime' }}</time>
+                  @if (m.sender === me && !activeGroup()) {
+                    <span class="ticks" [class.read]="m.readAt" [title]="m.readAt ? 'Seen' : 'Delivered'">
+                      {{ m.readAt ? '✓✓' : '✓' }}
+                    </span>
+                  }
+                </span>
+              </div>
             </div>
-          </div>
+          }
         } @empty {
           <div class="hint">No messages yet. Say hi 👋</div>
         }

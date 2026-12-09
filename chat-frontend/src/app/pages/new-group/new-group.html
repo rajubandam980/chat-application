@@ -1,0 +1,36 @@
+<div class="page">
+  <header class="top">
+    <a routerLink="/chat" class="back" aria-label="Back">‹</a>
+    <h1>New group</h1>
+  </header>
+
+  <form class="card" (ngSubmit)="create()">
+    <label>
+      Group name
+      <input name="name" [(ngModel)]="name" maxlength="50" placeholder="Group name" required />
+    </label>
+
+    <p class="label">Members ({{ selectedNames().length }} selected)</p>
+    <ul class="people">
+      @for (u of users(); track u.id) {
+        <li (click)="toggle(u.username)" [class.picked]="isSelected(u.username)">
+          <app-avatar [name]="u.displayName || u.username" [src]="u.avatarUrl" [size]="40" />
+          <span class="who">{{ u.displayName || u.username }}</span>
+          <input type="checkbox" [checked]="isSelected(u.username)" tabindex="-1" aria-hidden="true" />
+        </li>
+      } @empty {
+        <li class="empty">No other users yet.</li>
+      }
+    </ul>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <button type="submit" [disabled]="saving() || !name.trim() || selectedNames().length === 0">
+      {{ saving() ? 'Creating…' : 'Create group' }}
+    </button>
+  </form>
+</div>
+
+<app-bottom-nav active="chats" />

@@ -4,7 +4,7 @@ import { Client, IMessage } from '@stomp/stompjs';
 import { Observable, Subject } from 'rxjs';
 import { API_URL, WS_URL } from './config';
 import { AuthService } from './auth.service';
-import { ChatMessage, PresenceEvent, ReadEvent, TypingEvent, User } from './model';
+import { ChatMessage, GroupDetail, GroupSummary, PresenceEvent, ReadEvent, TypingEvent, User } from './model';
 
 @Injectable({ providedIn: 'root' })
 export class ChatService {
@@ -87,6 +87,30 @@ export class ChatService {
     this.client.publish({
       destination: '/app/chat.read',
       body: JSON.stringify({ from }),
+    });
+  }
+
+    getGroups(): Observable<GroupSummary[]> {
+    return this.http.get<GroupSummary[]>(`${API_URL}/groups`);
+  }
+
+  createGroup(name: string, members: string[]): Observable<GroupDetail> {
+    return this.http.post<GroupDetail>(`${API_URL}/groups`, { name, members });
+  }
+
+  getGroupHistory(groupId: number): Observable<ChatMessage[]> {
+    return this.http.get<ChatMessage[]>(`${API_URL}/groups/${groupId}/messages`);
+  }
+
+  markGroupRead(groupId: number): Observable<unknown> {
+    return this.http.post(`${API_URL}/groups/${groupId}/read`, {});
+  }
+
+  sendGroup(groupId: number, content: string): void {
+    if (!this.client?.connected) return;
+    this.client.publish({
+      destination: '/app/group.send',
+      body: JSON.stringify({ groupId, content }),
     });
   }
 

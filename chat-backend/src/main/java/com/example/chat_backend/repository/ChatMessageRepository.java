@@ -8,27 +8,28 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    // All messages between two users, oldest first (chat history)
+    // One-to-one history between two users, oldest first
     @Query("""
             SELECT m FROM ChatMessage m
-            WHERE (m.sender = :a AND m.recipient = :b)
-               OR (m.sender = :b AND m.recipient = :a)
+            WHERE m.groupId IS NULL
+              AND ((m.sender = :a AND m.recipient = :b) OR (m.sender = :b AND m.recipient = :a))
             ORDER BY m.sentAt ASC
             """)
     List<ChatMessage> findConversation(@Param("a") String a, @Param("b") String b);
 
-    // All my messages (sent or received), newest first (last-message preview)
+    // My one-to-one messages, newest first (group messages are excluded)
     @Query("""
             SELECT m FROM ChatMessage m
-            WHERE m.sender = :me OR m.recipient = :me
+            WHERE m.groupId IS NULL AND (m.sender = :me OR m.recipient = :me)
             ORDER BY m.sentAt DESC
             """)
     List<ChatMessage> findAllForUser(@Param("me") String me);
 
-    // How many unread messages I have from each person: rows of [sender, count]
+    // Unread one-to-one messages per sender: rows of [sender, count]
     @Query("""
             SELECT m.sender, COUNT(m) FROM ChatMessage m
             WHERE m.recipient = :me AND m.readAt IS NULL
@@ -36,7 +37,6 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             """)
     List<Object[]> countUnreadBySender(@Param("me") String me);
 
-    // Mark everything `sender` sent to `reader` as read; returns how many changed
     @Modifying
     @Transactional
     @Query("""
@@ -44,4 +44,15 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             WHERE m.sender = :sender AND m.recipient = :reader AND m.readAt IS NULL
             """)
     int markRead(@Param("sender") String sender, @Param("reader") String reader, @Param("now") Instant now);
+
+    // Group messages
+    Optional<ChatMessage> findTopByGroupIdOrderBySentAtDesc(Long groupId);
+
+    List<ChatMessage> findByGroupIdOrderBySentAtAsc(Long groupId);
+
+    @Query("""
+            SELECT COUNT(m) FROM ChatMessage m
+            WHERE m.groupId = :groupId AND m.sender <> :me AND m.sentAt > :since
+            """)
+    long countGroupUnread(@Param("groupId") Long groupId, @Param("me") String me, @Param("since") Instant since);
 }

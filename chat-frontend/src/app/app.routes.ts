@@ -21,6 +21,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/profile/profile').then((m) => m.ProfilePage),
     canActivate: [authGuard],
   },
+    {
+    path: 'new-group',
+    loadComponent: () => import('./pages/new-group/new-group').then((m) => m.NewGroupPage),
+    canActivate: [authGuard],
+  },
   { path: '', pathMatch: 'full', redirectTo: 'chat' },
   { path: '**', redirectTo: 'chat' },
 ];

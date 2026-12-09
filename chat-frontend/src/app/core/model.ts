@@ -17,10 +17,38 @@ export interface User {
 export interface ChatMessage {
   id: number;
   sender: string;
-  recipient: string;
+  recipient: string | null; // null for group messages
+  groupId: number | null;   // null for one-to-one messages
+  systemMessage: boolean;   // "Raju added Bob" style notices
   content: string;
-  sentAt: string; // ISO date string from the backend
-  readAt: string | null; // null = not read yet
+  sentAt: string;
+  readAt: string | null;
+}
+
+export interface GroupSummary {
+  id: number;
+  name: string;
+  avatarUrl: string | null;
+  memberCount: number;
+  myRole: 'ADMIN' | 'MEMBER';
+  lastMessage: ChatMessage | null;
+  unreadCount: number;
+}
+
+export interface GroupMember {
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  role: 'ADMIN' | 'MEMBER';
+}
+
+export interface GroupDetail {
+  id: number;
+  name: string;
+  avatarUrl: string | null;
+  createdBy: string;
+  myRole: 'ADMIN' | 'MEMBER';
+  members: GroupMember[];
 }
 
 export interface PresenceEvent {
