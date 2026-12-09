@@ -10,10 +10,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
+  const headers: Record<string, string> = {
+    // Tells ngrok's free tunnel to skip its browser warning page
+    'ngrok-skip-browser-warning': 'true',
+  };
   const token = auth.token;
   if (token) {
-    req = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+    headers['Authorization'] = `Bearer ${token}`;
   }
+  req = req.clone({ setHeaders: headers });
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
